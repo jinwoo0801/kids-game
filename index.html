@@ -51,6 +51,9 @@
   .m-animal{ background:var(--green); }
   .m-color { background:var(--blue); }
   .m-count { background:var(--purple); }
+  .m-match { background:var(--red); }
+  .m-find  { background:var(--orange); }
+  .m-make  { background:#3FB8AF; }
 
   /* ===== 모드 공통 헤더 ===== */
   .mode{ position:relative; }
@@ -96,6 +99,48 @@
     animation:spark .8s ease-out forwards; }
   @keyframes spark{ 0%{transform:translate(0,0) scale(.4); opacity:1}
     100%{transform:translate(var(--dx),var(--dy)) scale(1.4); opacity:0} }
+
+  /* ===== 틀렸을 때 부드러운 흔들림 (혼내지 않음) ===== */
+  .shake{ animation:shake .4s ease; }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-9px)}
+    75%{transform:translateX(9px)} }
+
+  /* ===== 같은 것 찾기 모드 ===== */
+  .target{ text-align:center; font-size:clamp(80px,24vw,150px);
+    background:#fff; border-radius:36px; box-shadow:var(--shadow);
+    margin:0 auto 18px; width:fit-content; padding:8px 30px; }
+  .choices{ flex:1; display:grid; grid-template-columns:repeat(3,1fr);
+    gap:16px; align-content:center; }
+  .choices .card{ aspect-ratio:1; }
+
+  /* ===== 색깔 찾기 모드 ===== */
+  .speaker{ text-align:center; font-size:clamp(18px,4.5vw,24px); color:#fff;
+    background:var(--blue); border-radius:24px; box-shadow:var(--shadow);
+    width:fit-content; margin:0 auto 16px; padding:10px 24px; cursor:pointer; }
+  .speaker:active{ transform:translateY(3px); }
+
+  /* ===== 개수 맞추기 모드 (바구니에 담기) ===== */
+  .basket{ position:relative; margin:0 auto 12px; width:min(92%,440px);
+    min-height:130px; border-radius:20px 20px 44px 44px;
+    background:repeating-linear-gradient(45deg,#e6c08f,#e6c08f 10px,#dcb079 10px,#dcb079 20px);
+    border:6px solid #c98f4e; box-shadow:var(--shadow);
+    display:flex; flex-wrap:wrap; gap:6px; align-content:center;
+    justify-content:center; padding:16px; }
+  .basket-inside{ display:flex; flex-wrap:wrap; gap:6px;
+    align-content:center; justify-content:center; }
+  .basket .bf{ font-size:clamp(32px,8vw,46px); cursor:pointer; transition:transform .1s;
+    animation:pop .35s ease; }
+  .basket .bf:active{ transform:scale(1.25); }
+  .basket-empty{ color:#8a5d2e; font-size:clamp(15px,3.6vw,18px); }
+  .basket-empty.hide{ display:none; }
+  .basket-count{ position:absolute; top:-16px; right:-12px; z-index:5;
+    min-width:50px; height:50px; padding:0 8px; background:#3FB8AF; color:#fff;
+    border-radius:25px; display:flex; align-items:center; justify-content:center;
+    font-size:26px; box-shadow:var(--shadow); }
+  .pile{ flex:1; display:flex; flex-wrap:wrap; gap:14px;
+    align-content:center; justify-content:center; padding:8px; overflow:auto; }
+  .pile .pf{ font-size:clamp(42px,12vw,62px); cursor:pointer; transition:transform .12s; }
+  .pile .pf:active{ transform:scale(.78); }
 </style>
 </head>
 <body>
@@ -108,6 +153,9 @@
     <button class="btn m-animal" onclick="show('animal-mode')"><span class="emoji">🐶</span> 동물 친구</button>
     <button class="btn m-color"  onclick="show('color-mode')"><span class="emoji">🎈</span> 색깔 놀이</button>
     <button class="btn m-count"  onclick="show('count-mode'); newCount()"><span class="emoji">🍎</span> 숫자 세기</button>
+    <button class="btn m-match"  onclick="show('match-mode'); newMatch()"><span class="emoji">🔍</span> 같은 것 찾기</button>
+    <button class="btn m-find"   onclick="show('find-mode'); newFind()"><span class="emoji">🌈</span> 색깔 찾기</button>
+    <button class="btn m-make"   onclick="show('make-mode'); newMake()"><span class="emoji">🧺</span> 개수 맞추기</button>
   </div>
 </div>
 
@@ -133,6 +181,37 @@
   <div class="fruits" id="fruit-area"></div>
   <div class="count-bar">
     <button class="btn again" onclick="newCount()">🔄 다시</button>
+  </div>
+</div>
+
+<!-- ===== 같은 것 찾기 (매칭) ===== -->
+<div id="match-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2 id="match-q">같은 친구를 찾아보세요</h2>
+  <div class="target" id="match-target">🐶</div>
+  <div class="choices" id="match-choices"></div>
+</div>
+
+<!-- ===== 색깔 찾기 (듣고 고르기) ===== -->
+<div id="find-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2 id="find-q">색깔을 찾아보세요</h2>
+  <div class="speaker" id="find-replay">🔊 다시 듣기</div>
+  <div class="balloons" id="find-area"></div>
+</div>
+
+<!-- ===== 개수 맞추기 (바구니에 자유롭게 담기) ===== -->
+<div id="make-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2 id="make-q">🧺 사과 3개를 담아주세요</h2>
+  <div class="basket" id="make-basket">
+    <div class="basket-count" id="make-count">0</div>
+    <div class="basket-inside" id="make-inside"></div>
+    <div class="basket-empty" id="make-hint">여기에 담아요</div>
+  </div>
+  <div class="pile" id="make-pile"></div>
+  <div class="count-bar">
+    <button class="btn again" onclick="newMake()">🔄 다시</button>
   </div>
 </div>
 
@@ -162,6 +241,7 @@ const COLORS = [
 ];
 
 const FRUITS = ["🍎","🍌","🍓","🍊","🍇","🍑","🍉","🥝"];
+const FRUIT_NAMES = {"🍎":"사과","🍌":"바나나","🍓":"딸기","🍊":"귤","🍇":"포도","🍑":"복숭아","🍉":"수박","🥝":"키위"};
 const NUM_WORDS = ["영","하나","둘","셋","넷","다섯","여섯","일곱","여덟","아홉","열"];
 
 /* =========================================================
@@ -289,6 +369,164 @@ function tapFruit(el, e){
   if (counted === total){                         // 다 세면 칭찬
     chime();
     setTimeout(()=> speak(`모두 ${NUM_WORDS[total]}, ${total}개예요! 잘했어요!`), 700);
+  }
+}
+
+/* =========================================================
+   공통 도우미 — 배열 섞기 / 틀렸을 때 반응
+   ========================================================= */
+function shuffle(arr){ return [...arr].sort(()=> Math.random()-0.5); }
+function pickN(arr, n){ return shuffle(arr).slice(0, n); }
+
+// 틀렸을 때: 혼내지 않고 부드럽게 "다시 해볼까~"
+const TRY_AGAIN = ["다시 해볼까요?", "음~ 한 번 더!", "어디 있을까요?"];
+function wrong(el){
+  el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+  speak(TRY_AGAIN[Math.floor(Math.random()*TRY_AGAIN.length)]);
+}
+function correct(text, x, y){           // 맞았을 때 공통 칭찬
+  sparkle(x, y); chime(); speak(text);
+}
+
+/* =========================================================
+   8) 같은 것 찾기 (매칭) — 목표를 기억하고 같은 그림 고르기
+   ========================================================= */
+const matchTarget  = document.getElementById("match-target");
+const matchChoices = document.getElementById("match-choices");
+let matchAnswer = null;
+
+function newMatch(){
+  const picks = pickN(ANIMALS, 3);          // 보기 3개 (서로 다른 동물)
+  matchAnswer = picks[Math.floor(Math.random()*picks.length)];
+  matchTarget.textContent = matchAnswer.emoji;
+  speak(`${matchAnswer.name}는 어디 있을까요?`);
+
+  matchChoices.innerHTML = "";
+  shuffle(picks).forEach(a=>{
+    const b = document.createElement("button");
+    b.className = "card"; b.textContent = a.emoji;
+    b.onclick = (e)=>{
+      if (a.name === matchAnswer.name){
+        b.classList.add("pop");
+        correct(`딩동댕! ${a.name} 맞았어요!`, e.clientX, e.clientY);
+        setTimeout(newMatch, 1400);         // 다음 문제로
+      } else {
+        wrong(b);
+      }
+    };
+    matchChoices.appendChild(b);
+  });
+}
+
+/* =========================================================
+   9) 색깔 찾기 — 소리를 듣고 맞는 색 고르기
+   ========================================================= */
+const findArea   = document.getElementById("find-area");
+const findReplay = document.getElementById("find-replay");
+let findAnswer = null;
+
+findReplay.onclick = ()=> { if (findAnswer) speak(`${findAnswer.name}색을 찾아보세요`); };
+
+function newFind(){
+  findAnswer = COLORS[Math.floor(Math.random()*COLORS.length)];
+  speak(`${findAnswer.name}색을 찾아보세요`);
+
+  findArea.innerHTML = "";
+  shuffle(COLORS).forEach(c=>{
+    const d = document.createElement("div");
+    d.className = "balloon"; d.style.background = c.hex;
+    d.onclick = (e)=>{
+      if (c.name === findAnswer.name){
+        d.classList.add("pop");
+        correct(`맞았어요! ${c.name}색이에요!`, e.clientX, e.clientY);
+        setTimeout(newFind, 1400);
+      } else {
+        wrong(d);
+      }
+    };
+    findArea.appendChild(d);
+  });
+}
+
+/* =========================================================
+   10) 개수 맞추기 — 바구니에 과일을 자유롭게 담기/빼기
+   - 더미에서 과일을 누르면 → 바구니로 들어감 (개수 +1)
+   - 바구니 안 과일을 누르면 → 다시 빼냄 (개수 -1)
+   - 목표 수에 딱 맞으면 칭찬, 많으면 부드럽게 안내
+   ========================================================= */
+const makePile   = document.getElementById("make-pile");
+const makeInside = document.getElementById("make-inside");
+const makeBadge  = document.getElementById("make-count");
+const makeQ      = document.getElementById("make-q");
+const makeHint   = document.getElementById("make-hint");
+let makeTarget = 0, makeIcon = "🍎", makeDone = false;
+
+function basketCount(){ return makeInside.children.length; }
+
+function refreshMake(){
+  const c = basketCount();
+  makeBadge.textContent = c;
+  makeHint.classList.toggle("hide", c > 0);   // 담기 시작하면 안내문 숨김
+}
+
+function newMake(){
+  makeTarget = Math.floor(Math.random()*3) + 3;          // 3~5개
+  makeIcon   = FRUITS[Math.floor(Math.random()*FRUITS.length)];
+  makeDone   = false;
+  const name = FRUIT_NAMES[makeIcon] || "과일";
+
+  makeQ.textContent = `🧺 ${makeIcon} ${makeTarget}개를 담아주세요`;
+  speak(`${name} ${NUM_WORDS[makeTarget]} 개를 담아주세요`);
+
+  makeInside.innerHTML = "";                              // 바구니 비우기
+  refreshMake();
+
+  makePile.innerHTML = "";                                // 더미: 넉넉히 (목표+3)
+  for (let i=0; i < makeTarget + 3; i++) addPileFruit();
+}
+
+// 더미에 과일 한 개 만들기
+function addPileFruit(){
+  const f = document.createElement("div");
+  f.className = "pf"; f.textContent = makeIcon;
+  f.onclick = (e)=> putInBasket(f, e);
+  makePile.appendChild(f);
+}
+
+// 더미 → 바구니
+function putInBasket(pileEl, e){
+  pileEl.remove();
+  const bf = document.createElement("div");
+  bf.className = "bf"; bf.textContent = makeIcon;
+  bf.onclick = (ev)=> takeOut(bf, ev);
+  makeInside.appendChild(bf);
+
+  const c = basketCount();
+  refreshMake();
+  sparkle(e.clientX, e.clientY);
+  speak(NUM_WORDS[c] || c);                               // "하나, 둘, 셋…"
+  checkMake();
+}
+
+// 바구니 → 더미 (자유롭게 빼기)
+function takeOut(basketEl){
+  basketEl.remove();
+  addPileFruit();
+  refreshMake();
+  makeDone = false;
+  speak("뺐어요");
+}
+
+function checkMake(){
+  const c = basketCount();
+  if (c === makeTarget && !makeDone){                     // 딱 맞음 → 칭찬
+    makeDone = true;
+    chime();
+    const r = makeInside.getBoundingClientRect();
+    setTimeout(()=> correct(`딱 ${NUM_WORDS[makeTarget]} 개! 잘했어요!`,
+              r.left + r.width/2, r.top + r.height/2), 400);
+  } else if (c > makeTarget){                              // 많음 → 부드럽게 안내
+    speak("조금 많아요! 하나 빼볼까요?");
   }
 }
 </script>
