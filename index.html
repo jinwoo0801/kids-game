@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>아기 놀이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+  /* ===== 디자인 토큰 (크레용/스티커북 컨셉) ===== */
+  :root{
+    --red:#FF6B6B; --orange:#FF9F45; --yellow:#FFD93D;
+    --green:#6BCB77; --blue:#4D96FF; --purple:#9B72CF;
+    --ink:#4A3F35; --paper:#FFF6E9;
+    --shadow: 0 6px 0 rgba(0,0,0,.12);
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; overflow:hidden;
+    /* 아이가 실수로 확대/스크롤하지 않도록 */
+    touch-action:manipulation; user-select:none; -webkit-user-select:none; }
+  body{
+    font-family:'Jua', sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 20% 15%, #FFE7C2 0 12%, transparent 12%),
+      radial-gradient(circle at 85% 80%, #CFF0E0 0 14%, transparent 14%),
+      linear-gradient(160deg,#FFF6E9,#E8F4FF);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .screen{ width:100%; max-width:760px; height:100dvh; padding:18px;
+    display:flex; flex-direction:column; }
+  .hidden{ display:none !important; }
+
+  /* ===== 공통 버튼 ===== */
+  .btn{ border:none; cursor:pointer; font-family:inherit; color:#fff;
+    border-radius:28px; box-shadow:var(--shadow); transition:transform .08s; }
+  .btn:active{ transform:translateY(4px); box-shadow:0 2px 0 rgba(0,0,0,.12); }
+
+  .home-btn{ position:absolute; top:14px; left:14px; z-index:20;
+    width:64px; height:64px; font-size:30px; background:var(--orange);
+    display:flex; align-items:center; justify-content:center; }
+
+  /* ===== 홈 화면 ===== */
+  #home{ align-items:center; justify-content:center; gap:18px; text-align:center; }
+  .title{ font-size:clamp(34px,8vw,56px); margin:0 0 8px; }
+  .subtitle{ font-size:clamp(15px,3.5vw,18px); color:#8a7a66; margin:0 0 18px; }
+  .menu{ display:grid; grid-template-columns:1fr; gap:16px; width:100%; max-width:420px; }
+  .menu .btn{ display:flex; align-items:center; gap:18px; padding:22px 26px;
+    font-size:clamp(24px,6vw,32px); }
+  .menu .emoji{ font-size:clamp(40px,10vw,52px); }
+  .m-animal{ background:var(--green); }
+  .m-color { background:var(--blue); }
+  .m-count { background:var(--purple); }
+
+  /* ===== 모드 공통 헤더 ===== */
+  .mode{ position:relative; }
+  .mode h2{ text-align:center; font-size:clamp(24px,6vw,34px); margin:6px 0 14px; }
+
+  /* ===== 동물 모드 ===== */
+  .grid{ flex:1; display:grid; grid-template-columns:repeat(3,1fr);
+    gap:14px; align-content:center; }
+  .card{ aspect-ratio:1; border:none; border-radius:30px; background:#fff;
+    box-shadow:var(--shadow); font-size:clamp(40px,12vw,64px); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; transition:transform .12s; }
+  .card:active{ transform:scale(.92); }
+  .card.pop{ animation:pop .5s ease; }
+  @keyframes pop{ 0%{transform:scale(1)} 40%{transform:scale(1.25) rotate(-6deg)} 100%{transform:scale(1)} }
+
+  /* ===== 색깔 모드 ===== */
+  .balloons{ flex:1; display:flex; flex-wrap:wrap; gap:18px;
+    align-content:center; justify-content:center; padding:10px; }
+  .balloon{ width:clamp(90px,26vw,130px); height:clamp(110px,32vw,160px);
+    border-radius:50% 50% 50% 50% / 46% 46% 54% 54%;
+    box-shadow:inset -10px -12px 0 rgba(0,0,0,.12), var(--shadow);
+    cursor:pointer; position:relative; transition:transform .12s; }
+  .balloon:active{ transform:scale(.9); }
+  .balloon.pop{ animation:floatpop .6s ease; }
+  @keyframes floatpop{ 0%{transform:translateY(0)} 50%{transform:translateY(-22px) scale(1.08)} 100%{transform:translateY(0)} }
+
+  /* ===== 숫자 모드 ===== */
+  #count-mode{ display:flex; flex-direction:column; }
+  .count-num{ text-align:center; font-size:clamp(70px,22vw,130px); line-height:1;
+    color:var(--purple); height:130px; }
+  .fruits{ flex:1; display:flex; flex-wrap:wrap; gap:14px;
+    align-content:center; justify-content:center; padding:8px; }
+  .fruit{ font-size:clamp(44px,13vw,68px); cursor:pointer; transition:transform .12s;
+    opacity:.45; }
+  .fruit.counted{ opacity:1; }
+  .fruit:active{ transform:scale(1.3); }
+  .count-bar{ display:flex; gap:12px; justify-content:center; padding:8px 0 4px; }
+  .count-bar .btn{ background:var(--green); padding:14px 26px; font-size:22px; }
+  .count-bar .again{ background:var(--orange); }
+
+  /* ===== 칭찬 별 효과 ===== */
+  .spark{ position:fixed; pointer-events:none; font-size:28px; z-index:50;
+    animation:spark .8s ease-out forwards; }
+  @keyframes spark{ 0%{transform:translate(0,0) scale(.4); opacity:1}
+    100%{transform:translate(var(--dx),var(--dy)) scale(1.4); opacity:0} }
+</style>
+</head>
+<body>
+
+<!-- ===== 홈 화면 ===== -->
+<div id="home" class="screen">
+  <h1 class="title">🌈 아기 놀이터</h1>
+  <p class="subtitle">무엇을 하고 놀까요? 그림을 눌러보세요!</p>
+  <div class="menu">
+    <button class="btn m-animal" onclick="show('animal-mode')"><span class="emoji">🐶</span> 동물 친구</button>
+    <button class="btn m-color"  onclick="show('color-mode')"><span class="emoji">🎈</span> 색깔 놀이</button>
+    <button class="btn m-count"  onclick="show('count-mode'); newCount()"><span class="emoji">🍎</span> 숫자 세기</button>
+  </div>
+</div>
+
+<!-- ===== 동물 모드 ===== -->
+<div id="animal-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2>동물 친구를 눌러보세요</h2>
+  <div class="grid" id="animal-grid"></div>
+</div>
+
+<!-- ===== 색깔 모드 ===== -->
+<div id="color-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2>풍선을 눌러보세요</h2>
+  <div class="balloons" id="balloon-area"></div>
+</div>
+
+<!-- ===== 숫자 모드 ===== -->
+<div id="count-mode" class="screen mode hidden">
+  <button class="btn home-btn" onclick="show('home')">🏠</button>
+  <h2>과일을 하나씩 세어볼까요?</h2>
+  <div class="count-num" id="count-num">0</div>
+  <div class="fruits" id="fruit-area"></div>
+  <div class="count-bar">
+    <button class="btn again" onclick="newCount()">🔄 다시</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   1) 데이터 — 여기만 고치면 내용이 바뀝니다 (확장 포인트)
+   ========================================================= */
+const ANIMALS = [
+  {emoji:"🐶", name:"강아지", sound:"멍멍"},
+  {emoji:"🐱", name:"고양이", sound:"야옹"},
+  {emoji:"🐮", name:"소",     sound:"음매"},
+  {emoji:"🐷", name:"돼지",   sound:"꿀꿀"},
+  {emoji:"🐸", name:"개구리", sound:"개굴개굴"},
+  {emoji:"🦆", name:"오리",   sound:"꽥꽥"},
+  {emoji:"🐔", name:"닭",     sound:"꼬끼오"},
+  {emoji:"🦁", name:"사자",   sound:"어흥"},
+  {emoji:"🐘", name:"코끼리", sound:"뿌우"},
+];
+
+const COLORS = [
+  {name:"빨강", hex:"#FF6B6B"},
+  {name:"주황", hex:"#FF9F45"},
+  {name:"노랑", hex:"#FFD93D"},
+  {name:"초록", hex:"#6BCB77"},
+  {name:"파랑", hex:"#4D96FF"},
+  {name:"보라", hex:"#9B72CF"},
+];
+
+const FRUITS = ["🍎","🍌","🍓","🍊","🍇","🍑","🍉","🥝"];
+const NUM_WORDS = ["영","하나","둘","셋","넷","다섯","여섯","일곱","여덟","아홉","열"];
+
+/* =========================================================
+   2) 소리 — 한국어 음성(TTS) + 효과음
+   ========================================================= */
+// 한국어 음성 선택 (브라우저/기기마다 지원이 다름)
+let koVoice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices();
+  koVoice = vs.find(v => v.lang && v.lang.startsWith("ko")) || null;
+}
+if ('speechSynthesis' in window){
+  pickVoice();
+  speechSynthesis.onvoiceschanged = pickVoice;
+}
+function speak(text){
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();            // 이전 말 끊고 새로 말하기
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ko-KR";
+  if (koVoice) u.voice = koVoice;
+  u.rate = 0.9;  u.pitch = 1.15;       // 조금 느리고 밝은 톤
+  speechSynthesis.speak(u);
+}
+
+// 음성이 없을 때를 대비한 간단한 "딩~" 효과음 (Web Audio)
+let audioCtx = null;
+function chime(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.25, audioCtx.currentTime+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+0.35);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+0.35);
+  }catch(e){}
+}
+
+/* =========================================================
+   3) 칭찬 별 효과
+   ========================================================= */
+function sparkle(x, y){
+  const stars = ["⭐","✨","🌟","💖"];
+  for (let i=0;i<6;i++){
+    const s = document.createElement("div");
+    s.className = "spark"; s.textContent = stars[i % stars.length];
+    s.style.left = x+"px"; s.style.top = y+"px";
+    s.style.setProperty("--dx", (Math.random()*160-80)+"px");
+    s.style.setProperty("--dy", (-Math.random()*120-40)+"px");
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 800);
+  }
+}
+
+/* =========================================================
+   4) 화면 전환
+   ========================================================= */
+function show(id){
+  document.querySelectorAll('.screen').forEach(el=>el.classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  // 첫 터치에서 오디오 권한이 풀리도록 살짝 깨워줌
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+}
+
+/* =========================================================
+   5) 동물 모드
+   ========================================================= */
+const aGrid = document.getElementById("animal-grid");
+ANIMALS.forEach(a=>{
+  const b = document.createElement("button");
+  b.className = "card"; b.textContent = a.emoji;
+  b.onclick = (e)=>{
+    b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+    sparkle(e.clientX, e.clientY); chime();
+    speak(`${a.name}! ${a.sound}`);   // 예) "강아지! 멍멍"
+  };
+  aGrid.appendChild(b);
+});
+
+/* =========================================================
+   6) 색깔 모드
+   ========================================================= */
+const balloonArea = document.getElementById("balloon-area");
+COLORS.forEach(c=>{
+  const d = document.createElement("div");
+  d.className = "balloon"; d.style.background = c.hex;
+  d.onclick = (e)=>{
+    d.classList.remove("pop"); void d.offsetWidth; d.classList.add("pop");
+    sparkle(e.clientX, e.clientY); chime();
+    speak(`${c.name}색`);             // 예) "빨강색"
+  };
+  balloonArea.appendChild(d);
+});
+
+/* =========================================================
+   7) 숫자 세기 모드
+   ========================================================= */
+const fruitArea = document.getElementById("fruit-area");
+const countNum  = document.getElementById("count-num");
+let total = 0, counted = 0;
+
+function newCount(){
+  counted = 0; countNum.textContent = "0";
+  total = Math.floor(Math.random()*4) + 3;      // 3~6개
+  const icon = FRUITS[Math.floor(Math.random()*FRUITS.length)];
+  fruitArea.innerHTML = "";
+  for (let i=0;i<total;i++){
+    const f = document.createElement("div");
+    f.className = "fruit"; f.textContent = icon;
+    f.onclick = (e)=> tapFruit(f, e);
+    fruitArea.appendChild(f);
+  }
+  speak(`${icon === "🍎" ? "사과" : "과일"}를 세어봐요`);
+}
+
+function tapFruit(el, e){
+  if (el.classList.contains("counted")) return;  // 같은 것 두 번 안 셈
+  el.classList.add("counted");
+  counted++;
+  countNum.textContent = counted;
+  sparkle(e.clientX, e.clientY);
+  speak(NUM_WORDS[counted] || counted);           // "하나, 둘, 셋…"
+  if (counted === total){                         // 다 세면 칭찬
+    chime();
+    setTimeout(()=> speak(`모두 ${NUM_WORDS[total]}, ${total}개예요! 잘했어요!`), 700);
+  }
+}
+</script>
+</body>
+</html>
